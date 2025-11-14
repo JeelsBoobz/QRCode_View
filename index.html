@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QRCode: We render QR</title>
+    <!-- Tailwind via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" crossorigin="anonymous"></script>
+  </head>
+  <body class="min-h-screen bg-slate-50 flex items-center justify-center">
+    <div class="p-6 rounded-2xl bg-white shadow border border-slate-200 text-center max-w-md">
+      <div id="qrcode" class="flex items-center justify-center mb-4"></div>
+      <p id="status" class="text-sm text-slate-600 mb-2"></p>
+      <pre id="preview" class="text-sm text-slate-800 whitespace-pre-wrap break-words"></pre>
+    </div>
+
+    <script>
+      const textDecoder = new TextDecoder();
+
+      function fromBase64Url(b64url) {
+        let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+        const pad = b64.length % 4;
+        if (pad) b64 += '='.repeat(4 - pad);
+        const binary = atob(b64);
+        const len = binary.length;
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+      }
+
+      function base64UrlToUtf8(b64url){
+        return textDecoder.decode(fromBase64Url(b64url));
+      }
+
+      function drawQR(text){
+        const container = document.getElementById('qrcode');
+        container.innerHTML = '';
+        new QRCode(container, {
+          text: text || '',
+          width: 256,
+          height: 256,
+          correctLevel: QRCode.CorrectLevel.M,
+        });
+      }
+
+      function handleFromUrl(){
+        const url = new URL(window.location.href);
+        const param = url.searchParams.get('data');
+        const status = document.getElementById('status');
+        const preview = document.getElementById('preview');
+        if (!param) {
+          drawQR('');
+          status.textContent = '⚠️ Tidak ada parameter ?data= di URL';
+          preview.textContent = '';
+          return;
+        }
+        try {
+          const decoded = base64UrlToUtf8(param);
+          drawQR(decoded);
+          status.textContent = '✅ QR Code berhasil dibuat';
+          preview.textContent = decoded;
+        } catch (e) {
+          drawQR('');
+          status.textContent = '⚠️ Data tidak valid (bukan Base64URL)';
+          preview.textContent = '';
+        }
+      }
+
+      handleFromUrl();
+    </script>
+  </body>
+  </html>
